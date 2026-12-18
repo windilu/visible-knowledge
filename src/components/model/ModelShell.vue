@@ -3,8 +3,10 @@
  * ModelShell —— 交互模型基座（TDD §4）
  * 职责：画布装配（DPR/指针/rAF/可见性暂停）、参数面板、HUD 读数、场景命令通道
  * 不感知任何具体物理；场景经 registry 懒加载独立分包
+ * v4: 画布区域增大 + 全屏支持 + 右侧抽屉浮层（默认展开，开合不改变画布宽度）
  */
-import { onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, nextTick } from 'vue'
+import { Button, ConfigProvider, Slider, Switch, theme } from 'ant-design-vue'
 import type { ModelConfig, ParamControl } from '@/data/types'
 import { CanvasRenderer } from '@/core/renderer'
 import { attachPointer } from '@/core/pointer'
@@ -16,6 +18,8 @@ const props = defineProps<{ model: ModelConfig }>()
 const shellEl = ref<HTMLElement | null>(null)
 const canvasEl = ref<HTMLCanvasElement | null>(null)
 const failed = ref<string | null>(null)
+const isFullscreen = ref(false)
+const drawerOpen = ref(true)
 
 // ---- 参数与读数（面板 ⇄ 场景的双向数据） ----
 function defaultParams(model: ModelConfig): Record<string, number | boolean | string> {
@@ -94,6 +98,32 @@ function runSceneCommand(cmd: string) {
 }
 provide('scene-command', runSceneCommand)
 
+// ---- 画布尺寸变化后重新适配（全屏切换；抽屉为浮层不影响尺寸，无需 refit） ----
+function refitAfterLayout() {
+  nextTick(() => {
+    fitCanvas()
+    setTimeout(fitCanvas, 320)
+  })
+}
+
+// ---- 全屏切换 ----
+function toggleFullscreen() {
+  isFullscreen.value = !isFullscreen.value
+  refitAfterLayout()
+}
+
+// ---- 抽屉开合：浮层滑入滑出，不参与布局 ----
+function toggleDrawer() {
+  drawerOpen.value = !drawerOpen.value
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isFullscreen.value) {
+    isFullscreen.value = false
+    refitAfterLayout()
+  }
+}
+
 onMounted(async () => {
   const canvas = canvasEl.value
   const el = shellEl.value
@@ -110,6 +140,7 @@ onMounted(async () => {
     ro = new ResizeObserver(fitCanvas)
     ro.observe(el)
     document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('keydown', onKeydown)
     fitCanvas()
     start()
   } catch (err) {
@@ -127,6 +158,7 @@ onBeforeUnmount(() => {
   detachPointer?.()
   ro?.disconnect()
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('keydown', onKeydown)
   scene.value?.dispose?.()
   renderer.value?.invalidateStatic()
 })
@@ -145,20 +177,49 @@ function readoutOf(id: string, decimals: number) {
   const v = readouts[id]
   return typeof v === 'number' ? v.toFixed(decimals) : '—'
 }
+
+// ---- 参数读写（antd 受控组件需要明确类型） ----
+function numOf(id: string): number {
+  const v = params[id]
+  return typeof v === 'number' ? v : 0
+}
+/** antd Slider 单值时 payload 为 number，范围模式为 [number, number] */
+function setNum(id: string, v: number | [number, number]) {
+  params[id] = Array.isArray(v) ? v[0] : v
+}
+function boolOf(id: string): boolean {
+  return !!params[id]
+}
+/** antd Switch 的 CheckedType 为 boolean | string | number */
+function setBool(id: string, v: boolean | string | number) {
+  params[id] = !!v
+}
+
+/** antd 暗色主题 + 品牌蓝主色（与 uno brand-600 一致） */
+const antdTheme = {
+  algorithm: theme.darkAlgorithm,
+  token: { colorPrimary: '#1d5fc9', borderRadius: 8 },
+}
 </script>
 
 <template>
-  <div class="space-y-4">
-    <!-- 画布区：暗色渐变 + HUD 读数（MasterGo 内容页交互模型段） -->
+  <!-- 外层容器：画布铺满，抽屉为画布内的浮层 -->
+  <div
+    class="relative w-full"
+    :class="isFullscreen ? 'fixed inset-0 z-50 p-2' : ''"
+  >
+    <!-- 画布区：宽度恒定，不随抽屉开合变化 -->
     <div
       ref="shellEl"
-      class="canvas-frame canvas-bg relative w-full"
-      :style="{ minHeight: `${model.canvas.minHeight}px` }"
+      class="canvas-frame canvas-bg relative w-full overflow-hidden rounded-2xl"
+      :style="isFullscreen
+        ? { height: 'calc(100dvh - 16px)' }
+        : { minHeight: `${model.canvas.minHeight}px` }"
     >
       <canvas ref="canvasEl" class="scene-canvas absolute inset-0" />
 
-      <!-- HUD 读数芯片：#0A1C3D 底 + 白/20 描边，等宽数字 -->
-      <div class="absolute left-3 top-3 flex flex-wrap gap-2">
+      <!-- HUD 读数 + 全屏按钮：左上（避开右侧抽屉浮层） -->
+      <div class="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2">
         <span
           v-for="r in model.readouts"
           :key="r.id"
@@ -168,69 +229,124 @@ function readoutOf(id: string, decimals: number) {
           <span class="font-semibold">{{ readoutOf(r.id, r.decimals) }}</span>
           <span v-if="r.unit" class="font-sans text-11px text-white/60">{{ r.unit }}</span>
         </span>
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-[#0A1C3D]/85 text-white backdrop-blur-sm transition-colors hover:bg-[#123C82]"
+          :title="isFullscreen ? '退出全屏 (Esc)' : '全屏'"
+          @click="toggleFullscreen"
+        >
+          <svg v-if="!isFullscreen" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <svg v-else class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
       </div>
+
+      <!-- 抽屉收起时：右侧边缘展开按钮 -->
+      <button
+        v-if="!drawerOpen"
+        type="button"
+        class="absolute right-0 top-1/2 z-20 inline-flex h-16 w-7 -translate-y-1/2 items-center justify-center rounded-l-lg border border-r-0 border-white/20 bg-[#0A1C3D]/85 text-white backdrop-blur-sm transition-colors hover:bg-[#123C82]"
+        title="展开操作面板"
+        @click="toggleDrawer"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
 
       <!-- ERR-011：场景未注册时的可读错误 -->
-      <div v-if="failed" class="absolute inset-0 flex items-center justify-center bg-[#0A1C3D]/90">
+      <div v-if="failed" class="absolute inset-0 z-40 flex items-center justify-center bg-[#0A1C3D]/90">
         <p class="px-6 text-center text-sm text-white/70">⚠ {{ failed }}</p>
       </div>
-    </div>
 
-    <!-- 控件区：白色圆角面板（设计 1200×200） -->
-    <div class="rounded-2xl bg-neutral-0 border border-neutral-200 p-4 sm:p-5">
-      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <!-- 滑杆 -->
-        <label
-          v-for="s in sliders(model)"
-          :key="s.id"
-          class="flex min-w-56 flex-1 items-center gap-3"
-        >
-          <span class="w-20 shrink-0 text-sm text-neutral-700">{{ s.label }}</span>
-          <input
-            v-model.number="params[s.id]"
-            type="range"
-            :min="s.min"
-            :max="s.max"
-            :step="s.step"
-            class="h-11 flex-1 accent-brand-600 cursor-pointer"
-          />
-          <span class="w-24 shrink-0 text-right font-mono text-sm tabular-nums text-neutral-700">
-            {{ params[s.id] }}<span v-if="s.unit" class="ml-0.5 text-xs text-neutral-400">{{ s.unit }}</span>
-          </span>
-        </label>
-
-        <!-- 开关：40×22，on = 品牌蓝 -->
-        <button
-          v-for="t in toggles(model)"
-          :key="t.id"
-          type="button"
-          role="switch"
-          :aria-checked="!!params[t.id]"
-          class="inline-flex min-h-11 items-center gap-2.5"
-          @click="params[t.id] = !params[t.id]"
-        >
-          <span
-            class="toggle-track"
-            :class="params[t.id] ? 'bg-brand-600' : 'bg-black/15'"
+      <!-- 右侧抽屉：浮在画布上的操作面板，开合不改变画布宽度 -->
+      <div
+        class="absolute right-0 top-0 bottom-0 z-30 flex w-60 flex-col overflow-hidden rounded-l-2xl border-l border-white/10 bg-[#0A1C3D]/90 shadow-2xl backdrop-blur-md transition-transform duration-300"
+        :class="drawerOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'"
+      >
+        <!-- 抽屉头：标题 + 收起按钮 -->
+        <div class="flex shrink-0 items-center justify-between border-b border-white/10 px-4 py-3">
+          <span class="text-sm font-medium text-white/80">操作面板</span>
+          <button
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+            title="收起面板"
+            @click="toggleDrawer"
           >
-            <span
-              class="absolute top-0.5 left-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-transform"
-              :class="params[t.id] ? 'translate-x-4.5' : ''"
-            />
-          </span>
-          <span class="text-sm text-neutral-700">{{ t.label }}</span>
-        </button>
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
 
-        <!-- 动作按钮：h44 radius10（primary / ghost 按序交替） -->
-        <button
-          v-for="(a, i) in actionParams(model)"
-          :key="a.id"
-          type="button"
-          :class="i === 0 ? 'btn-primary' : 'btn-ghost'"
-          @click="runSceneCommand(a.id)"
-        >
-          {{ a.label }}
-        </button>
+        <!-- 控件区：可滚动；antd 暗色主题包裹 -->
+        <div class="flex-1 overflow-y-auto p-4">
+            <ConfigProvider :theme="antdTheme">
+              <div class="space-y-4">
+                <!-- 滑杆（纵向布局） -->
+                <div
+                  v-for="s in sliders(model)"
+                  :key="s.id"
+                  class="space-y-1.5"
+                >
+                  <div class="flex items-center justify-between">
+                    <span class="text-sm text-white/70">{{ s.label }}</span>
+                    <span class="font-mono text-sm tabular-nums text-white/90">
+                      {{ numOf(s.id) }}<span v-if="s.unit" class="ml-0.5 text-xs text-white/50">{{ s.unit }}</span>
+                    </span>
+                  </div>
+                  <Slider
+                    class="!m-2"
+                    :value="numOf(s.id)"
+                    :min="s.min"
+                    :max="s.max"
+                    :step="s.step"
+                    :tooltip-open="false"
+                    @update:value="setNum(s.id, $event)"
+                  />
+                </div>
+
+                <!-- 分隔线（滑杆和开关之间） -->
+                <div v-if="sliders(model).length && toggles(model).length" class="border-t border-white/10" />
+
+                <!-- 开关 -->
+                <div class="space-y-2.5">
+                  <div
+                    v-for="t in toggles(model)"
+                    :key="t.id"
+                    class="flex w-full items-center justify-between"
+                  >
+                    <span class="text-sm text-white/70">{{ t.label }}</span>
+                    <Switch
+                      size="small"
+                      :checked="boolOf(t.id)"
+                      @update:checked="setBool(t.id, $event)"
+                    />
+                  </div>
+                </div>
+
+                <!-- 分隔线（开关和按钮之间） -->
+                <div v-if="toggles(model).length && actionParams(model).length" class="border-t border-white/10" />
+
+                <!-- 动作按钮 -->
+                <div class="space-y-2">
+                  <Button
+                    v-for="(a, i) in actionParams(model)"
+                    :key="a.id"
+                    block
+                    :type="i === 0 ? 'primary' : 'default'"
+                    class="min-h-10 !px-3 text-sm font-medium"
+                    @click="runSceneCommand(a.id)"
+                  >
+                    {{ a.label }}
+                  </Button>
+                </div>
+              </div>
+            </ConfigProvider>
+        </div>
       </div>
     </div>
   </div>

@@ -3,11 +3,27 @@
   "subjectId": "physics",
   "title": "浮力",
   "subtitle": "漂浮、悬浮与下沉的分界",
-  "aliases": ["浮力", "阿基米德原理", "漂浮", "悬浮", "沉浮条件", "排水"],
-  "stages": ["junior"],
+  "aliases": [
+    "浮力",
+    "阿基米德原理",
+    "漂浮",
+    "悬浮",
+    "沉浮条件",
+    "排水"
+  ],
+  "stages": [
+    "junior"
+  ],
   "textbookChapter": "人教版 · 八年级下册 · 第十章 浮力",
-  "topicIds": ["buoyancy-topic"],
-  "conceptTags": ["浮力", "二力平衡", "密度", "排水体积"],
+  "topicIds": [
+    "buoyancy-topic"
+  ],
+  "conceptTags": [
+    "浮力",
+    "二力平衡",
+    "密度",
+    "排水体积"
+  ],
   "difficulty": "basic",
   "intro": {
     "definition": "浸在液体（或气体）中的物体受到向上的托力叫浮力，大小等于物体排开液体所受的重力——阿基米德原理：F浮 = ρ液 · g · V排。",
@@ -16,17 +32,62 @@
   "model": {
     "scene": "buoyancy",
     "params": [
-      { "id": "rhoObj", "type": "slider", "label": "物体密度", "min": 200, "max": 2600, "step": 50, "default": 600, "unit": "kg/m³" },
-      { "id": "rhoLiq", "type": "slider", "label": "液体密度", "min": 500, "max": 2000, "step": 50, "default": 1000, "unit": "kg/m³" },
-      { "id": "showArrows", "type": "toggle", "label": "显示力箭头", "default": true },
-      { "id": "dropBlock", "type": "action", "label": "放回水底" }
+      {
+        "id": "rhoObj",
+        "type": "slider",
+        "label": "物体密度",
+        "min": 200,
+        "max": 2600,
+        "step": 50,
+        "default": 600,
+        "unit": "kg/m³"
+      },
+      {
+        "id": "rhoLiq",
+        "type": "slider",
+        "label": "液体密度",
+        "min": 500,
+        "max": 2000,
+        "step": 50,
+        "default": 1000,
+        "unit": "kg/m³"
+      },
+      {
+        "id": "showArrows",
+        "type": "toggle",
+        "label": "显示力箭头",
+        "default": true
+      },
+      {
+        "id": "dropBlock",
+        "type": "action",
+        "label": "放回水底"
+      }
     ],
     "readouts": [
-      { "id": "fb", "label": "浮力 F浮", "unit": "N", "decimals": 1 },
-      { "id": "gf", "label": "重力 G", "unit": "N", "decimals": 1 },
-      { "id": "sub", "label": "浸没比例", "unit": "%", "decimals": 0 }
+      {
+        "id": "fb",
+        "label": "浮力 F浮",
+        "unit": "N",
+        "decimals": 1
+      },
+      {
+        "id": "gf",
+        "label": "重力 G",
+        "unit": "N",
+        "decimals": 1
+      },
+      {
+        "id": "sub",
+        "label": "浸没比例",
+        "unit": "%",
+        "decimals": 0
+      }
     ],
-    "canvas": { "aspectRatio": "20:7", "minHeight": 260 }
+    "canvas": {
+      "aspectRatio": "20:7",
+      "minHeight": 420
+    }
   },
   "tasks": {
     "observe": "观察物块静止时浸入水中的比例，对比 F浮 与 G 的读数；再把物体密度调到与液体相等，看状态如何变化。",
@@ -35,10 +96,16 @@
   },
   "prediction": {
     "question": "课前预测：一块密度比水小的木块被按入水中完全浸没，松手后会发生什么？",
-    "options": ["上浮，最终漂浮在水面", "停在原地，保持悬浮"],
+    "options": [
+      "上浮，最终漂浮在水面",
+      "停在原地，保持悬浮"
+    ],
     "correctIndex": 0,
     "revealText": "木块密度小于水，完全浸没时 F浮 ＞ G，合力向上使它加速上浮；露出水面后 V排 减小、浮力随之减小，直到 F浮 = G 达成二力平衡，最终漂浮。",
-    "verifyAction": { "type": "scene", "command": "demo:predict" }
+    "verifyAction": {
+      "type": "scene",
+      "command": "demo:predict"
+    }
   },
   "myths": [
     {
@@ -61,12 +128,20 @@
   "teacherNotes": {
     "suggestion": "先让学生完成课前预测并说理由，再用「完全浸没后松手」演示验证；随后逐步调大物体密度，让学生在每次调整前先预测漂浮/悬浮/下沉，再验证。",
     "deepeningPoints": [
-      { "stage": "junior", "point": "用弹簧测力计「称重法」实测浮力，与屏幕读数对照，理解 F浮 = G − F示。"},
-      { "stage": "senior", "point": "从液体压强差的角度推导 F浮 = ρ液·g·V排，衔接阿基米德原理的证明思路。" }
+      {
+        "stage": "junior",
+        "point": "用弹簧测力计「称重法」实测浮力，与屏幕读数对照，理解 F浮 = G − F示。"
+      },
+      {
+        "stage": "senior",
+        "point": "从液体压强差的角度推导 F浮 = ρ液·g·V排，衔接阿基米德原理的证明思路。"
+      }
     ]
   },
   "thumbnail": "",
   "status": "published",
-  "reviewedBy": ["物理教研组"],
+  "reviewedBy": [
+    "物理教研组"
+  ],
   "updatedAt": "2026-12-18"
 }
