@@ -1,0 +1,68 @@
+{
+  "slug": "magnetic-field-lines",
+  "subjectId": "physics",
+  "title": "磁感线",
+  "subtitle": "看不见的磁场，画得见的线",
+  "aliases": ["磁感线", "磁场", "条形磁铁", "小磁针", "指南针", "电与磁"],
+  "stages": ["junior"],
+  "textbookChapter": "人教版 · 九年级全一册 · 第二十章 电与磁",
+  "topicIds": ["magnetism"],
+  "conceptTags": ["磁场", "磁感线", "磁极", "地磁场"],
+  "difficulty": "basic",
+  "intro": {
+    "definition": "磁感线是描述磁场分布的假想曲线：曲线上每一点的切线方向都与该点的磁场方向一致，在磁体外部从 N 极出发回到 S 极。",
+    "whyHard": "磁场看不见、摸不着，学生容易把「画出来的线」当成真实存在的实体，或以为没画线的地方没有磁场——这正是本模型的针对性设计。"
+  },
+  "model": {
+    "scene": "magnetic-field-lines",
+    "params": [
+      { "id": "showLines", "type": "toggle", "label": "显示磁感线", "default": true },
+      { "id": "showCompass", "type": "toggle", "label": "显示小磁针", "default": true },
+      { "id": "flipPolarity", "type": "action", "label": "翻转磁极" },
+      { "id": "resetCompass", "type": "action", "label": "磁针归位" }
+    ],
+    "readouts": [{ "id": "B", "label": "磁针处场强", "unit": "mT", "decimals": 1 }],
+    "canvas": { "aspectRatio": "20:7", "minHeight": 260 }
+  },
+  "tasks": {
+    "observe": "观察小磁针静止时 N 极的指向：在磁铁两极附近与中部侧面分别有什么规律？",
+    "operate": "拖拽小磁针绕磁铁一周，看它如何始终沿磁感线方向排列；点击「翻转磁极」，再观察磁针指向的变化。",
+    "challenge": "关闭磁感线，仅凭小磁针的指向判断磁铁的 N、S 极；再打开磁感线核对你的判断。"
+  },
+  "prediction": {
+    "question": "课前预测：把小磁针放在条形磁铁右侧附近，静止时它的 N 极指向哪边？",
+    "options": ["朝左，指向磁铁", "朝右，背离磁铁"],
+    "correctIndex": 0,
+    "revealText": "磁针 N 极的指向就是该点的磁场方向。磁体外部磁感线从 N 极指向 S 极，所以磁铁右侧的磁针 N 极会指向磁铁一侧。",
+    "verifyAction": { "type": "scene", "command": "demo:predict" }
+  },
+  "myths": [
+    {
+      "wrong": "磁感线是磁场中真实存在的曲线。",
+      "correct": "磁感线是人为构建的理想化模型，真实存在的是磁场本身；线只是我们描述磁场方向与强弱的工具。"
+    },
+    {
+      "wrong": "两条磁感线可以相交。",
+      "correct": "磁场中每一点的磁场方向是唯一的。若两线相交，交点处就有两个方向，自相矛盾——所以磁感线永不相交。"
+    },
+    {
+      "wrong": "没有画磁感线的地方就没有磁场。",
+      "correct": "磁感线布满整个磁场空间，作图时只画有代表性的几条；没画线的地方磁场依然存在。"
+    },
+    {
+      "wrong": "磁感线越稀疏的地方磁场越强。",
+      "correct": "恰好相反：磁感线越密集的地方磁场越强，比如磁极附近。"
+    }
+  ],
+  "teacherNotes": {
+    "suggestion": "建议先让学生完成课前预测并说理由，再用模型验证；「磁针归位」与「翻转磁极」各演示一次，请学生复述结论后进入迷思辨析。",
+    "deepeningPoints": [
+      { "stage": "junior", "point": "结合地磁场解释指南针为什么总是指南北。" },
+      { "stage": "senior", "point": "用磁感应强度的矢量叠加，定性分析两根条形磁铁之间的磁场分布。" }
+    ]
+  },
+  "thumbnail": "",
+  "status": "published",
+  "reviewedBy": ["物理教研组"],
+  "updatedAt": "2026-12-18"
+}

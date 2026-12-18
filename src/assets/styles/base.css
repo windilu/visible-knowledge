@@ -1,0 +1,52 @@
+/**
+ * 全局基础样式 —— 只放「无法用原子类表达」的底层规则
+ * 排版梯度 / 状态色梯度一律走 uno.config.ts 的 theme tokens
+ */
+:root {
+  /* 学科色经 CSS 变量注入（TDD §2.3：新增学科不改组件，只加变量） */
+  --subject-color: var(--uno-brand-600, #2563eb);
+
+  /* 画布触控：防止浏览器手势抢占（TDD LD-04） */
+  touch-action: manipulation;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 读数等宽数字：font-variant-numeric 由基座强制（TDD LD-01） */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 画布层：禁止页面级手势，拖拽滚动锁定由 JS 配合（AC-106） */
+canvas.scene-canvas {
+  touch-action: none;
+  display: block;
+  width: 100%;
+}
+
+/* 滚动锁定：拖拽中锁定页面滚动（PRD 表 18 容错） */
+body.dragging-canvas {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 尊重系统减弱动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

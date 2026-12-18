@@ -1,0 +1,6 @@
+[
+  { "id": "physics", "name": "物理", "color": "#1D5FC9", "intro": "让看不见的力与场被看见", "order": 1, "enabled": true },
+  { "id": "philosophy", "name": "马克思主义哲学", "color": "#7C3AED", "intro": "抽象概念的具象推演", "order": 2, "enabled": false },
+  { "id": "chemistry", "name": "化学", "color": "#16A34A", "intro": "微观世界的可视化", "order": 3, "enabled": false },
+  { "id": "math", "name": "数学", "color": "#EA580C", "intro": "让公式动起来", "order": 4, "enabled": false }
+]
